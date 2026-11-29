@@ -1,18 +1,14 @@
-name: Build & Deploy Web Game
+name: Build Web Game
 
 on:
   push:
+    branches: [main]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
 
 jobs:
   build:
@@ -26,26 +22,12 @@ jobs:
           test -s index.html
           node -e 'const fs=require("fs");const h=fs.readFileSync("index.html","utf8");if(!/^<!DOCTYPE html>/i.test(h))throw Error("missing doctype");const m=h.match(/<script>([\s\S]*)<\/script>/);if(!m)throw Error("missing script");new Function(m[1]);console.log("index.html OK - inline JS syntax valid")'
 
-      - name: Prepare Pages site
+      - name: Prepare site
         run: mkdir -p _site && cp index.html _site/index.html
 
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
+      - name: Upload built web game
+        uses: actions/upload-artifact@v4
         with:
-          enablement: true
-
-      - name: Upload site artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
+          name: draft-duel-web
           path: _site
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          if-no-files-found: error
